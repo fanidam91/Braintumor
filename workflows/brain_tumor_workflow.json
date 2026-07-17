@@ -1,0 +1,93 @@
+{
+  "name": "brain_tumor_detection_lifecycle_job",
+  "description": "Orchestrates the entire Brain Tumor classification ML lifecycle (Ingestion, Training, Tuning, Registry, Explainability, Batch Predictions).",
+  "tasks": [
+    {
+      "task_key": "data_ingestion",
+      "notebook_task": {
+        "notebook_path": "notebooks/01_data_ingestion",
+        "source": "WORKSPACE"
+      },
+      "job_cluster_key": "brain_tumor_ml_cluster",
+      "timeout_seconds": 1800
+    },
+    {
+      "task_key": "model_training",
+      "depends_on": [
+        {
+          "task_key": "data_ingestion"
+        }
+      ],
+      "notebook_task": {
+        "notebook_path": "notebooks/03_model_training",
+        "source": "WORKSPACE"
+      },
+      "job_cluster_key": "brain_tumor_ml_cluster",
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "hyperparameter_tuning",
+      "depends_on": [
+        {
+          "task_key": "model_training"
+        }
+      ],
+      "notebook_task": {
+        "notebook_path": "notebooks/04_hyperparameter_tuning",
+        "source": "WORKSPACE"
+      },
+      "job_cluster_key": "brain_tumor_ml_cluster",
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "explainability",
+      "depends_on": [
+        {
+          "task_key": "hyperparameter_tuning"
+        }
+      ],
+      "notebook_task": {
+        "notebook_path": "notebooks/05_explainability",
+        "source": "WORKSPACE"
+      },
+      "job_cluster_key": "brain_tumor_ml_cluster",
+      "timeout_seconds": 1800
+    },
+    {
+      "task_key": "batch_inference",
+      "depends_on": [
+        {
+          "task_key": "explainability"
+        }
+      ],
+      "notebook_task": {
+        "notebook_path": "notebooks/06_batch_inference",
+        "source": "WORKSPACE"
+      },
+      "job_cluster_key": "brain_tumor_ml_cluster",
+      "timeout_seconds": 1800
+    }
+  ],
+  "job_clusters": [
+    {
+      "job_cluster_key": "brain_tumor_ml_cluster",
+      "new_cluster": {
+        "spark_version": "14.3.x-cpu-ml-scala2.12",
+        "node_type_id": "Standard_DS3_v2",
+        "spark_conf": {
+          "spark.databricks.delta.preview.enabled": "true"
+        },
+        "num_workers": 2,
+        "custom_tags": {
+          "Project": "BrainTumorDetection"
+        }
+      }
+    }
+  ],
+  "schedule": {
+    "quartz_cron_expression": "0 0 2 * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+  },
+  "max_concurrent_runs": 1
+}
